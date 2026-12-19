@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #0b1220;
+}
+
+.maplibregl-popup-content {
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 12px;
+  border: 1px solid #334155;
+  border-radius: 10px;
+}
+.maplibregl-popup-tip {
+  border-top-color: #0f172a !important;
+  border-bottom-color: #0f172a !important;
+}
+.maplibregl-ctrl-attrib {
+  font-size: 10px;
+}
+
+/* Driver report pins */
+.fg-report {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  background: #94a3b8;
+  cursor: pointer;
+}
+.fg-report--validated {
+  background: #ef4444;
+  animation: fg-pulse 1.6s ease-out infinite;
+}
+@keyframes fg-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+  100% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
+}
+
+/* Map-picked report location */
+.fg-pick {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 3px solid #fff;
+  background: #38bdf8;
+}
+
+/* Simulated vehicle: a heading arrow that rotates with the route */
+.fg-vehicle {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: rgba(14, 165, 233, 0.25);
+  display: grid;
+  place-items: center;
+}
+.fg-vehicle__arrow {
+  width: 0;
+  height: 0;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-bottom: 22px solid #f8fafc;
+  filter: drop-shadow(0 0 4px #0ea5e9);
+}
+
+.fg-alert {
+  animation: fg-alert-in 0.35s ease-out, fg-alert-flash 1s ease-in-out 0.35s 3;
+}
+@keyframes fg-alert-in {
+  from { transform: translateY(-12px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes fg-alert-flash {
+  50% { filter: brightness(1.25); }
+}

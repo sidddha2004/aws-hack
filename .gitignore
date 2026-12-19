@@ -1,0 +1,27 @@
+# Node / Vite
+node_modules/
+frontend/dist/
+*.local
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# SAM
+backend/.aws-sam/
+samconfig.local.toml
+
+# Local data store used by backend/local_server.py
+.localdata.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
