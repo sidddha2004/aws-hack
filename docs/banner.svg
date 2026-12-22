@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="340" viewBox="0 0 1280 340">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1220"/>
+      <stop offset="0.55" stop-color="#132238"/>
+      <stop offset="1" stop-color="#1B2F4A"/>
+    </linearGradient>
+    <linearGradient id="risk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22C55E"/>
+      <stop offset="0.35" stop-color="#EAB308"/>
+      <stop offset="0.6" stop-color="#F97316"/>
+      <stop offset="0.8" stop-color="#EF4444"/>
+      <stop offset="1" stop-color="#22C55E"/>
+    </linearGradient>
+    <filter id="fog" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+    <filter id="glow" x="-20%" y="-50%" width="140%" height="200%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="340" rx="18" fill="url(#sky)"/>
+
+  <!-- fog banks -->
+  <g filter="url(#fog)" fill="#CBD5E1">
+    <ellipse cx="860" cy="250" rx="260" ry="46" opacity="0.22"/>
+    <ellipse cx="1080" cy="215" rx="210" ry="40" opacity="0.18"/>
+    <ellipse cx="640" cy="285" rx="200" ry="34" opacity="0.14"/>
+  </g>
+
+  <!-- route with risk colours -->
+  <path d="M 520 300 C 640 250, 700 300, 820 240 S 1020 170, 1240 200"
+        fill="none" stroke="url(#risk)" stroke-width="16" stroke-linecap="round" opacity="0.35" filter="url(#glow)"/>
+  <path d="M 520 300 C 640 250, 700 300, 820 240 S 1020 170, 1240 200"
+        fill="none" stroke="url(#risk)" stroke-width="7" stroke-linecap="round"/>
+  <path d="M 520 300 C 640 250, 700 300, 820 240 S 1020 170, 1240 200"
+        fill="none" stroke="#0B1220" stroke-width="1.5" stroke-dasharray="10 12" opacity="0.6"/>
+
+  <!-- car marker and alert -->
+  <circle cx="760" cy="266" r="11" fill="#38BDF8" stroke="#E0F2FE" stroke-width="3"/>
+  <g transform="translate(940 120)">
+    <rect x="0" y="0" width="230" height="52" rx="10" fill="#7F1D1D" stroke="#EF4444" stroke-width="2"/>
+    <text x="16" y="22" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#FECACA" letter-spacing="1">CRITICAL · KM 148–156</text>
+    <text x="16" y="41" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#FEE2E2">Visibility ~150 m in 4 km</text>
+    <path d="M 60 52 L 70 64 L 80 52 Z" fill="#7F1D1D"/>
+  </g>
+
+  <!-- title -->
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="64" y="128" font-size="64" font-weight="800" fill="#F8FAFC">❄ FrostGuard</text>
+    <text x="68" y="172" font-size="22" fill="#93C5FD">Winter fog co-pilot for North Indian highways</text>
+    <text x="68" y="222" font-size="16" fill="#CBD5E1">2 km risk stretches · smarter departure times</text>
+    <text x="68" y="248" font-size="16" fill="#CBD5E1">English &amp; Hindi voice alerts · driver fog reports</text>
+    <text x="68" y="300" font-size="14" fill="#64748B" letter-spacing="1">BUILT ON AWS · WEMAKEDEVS WINTER HACKS</text>
+  </g>
+</svg>

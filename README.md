@@ -1,15 +1,85 @@
-# FrostGuard
+<div align="center">
 
-**A winter driving co-pilot for North Indian highways: which 2 km stretches will be foggy at the moment you reach them, when to leave instead, and a voice warning before you drive into one.**
+<img src="docs/banner.svg" alt="FrostGuard: winter fog co-pilot for North Indian highways" width="100%"/>
 
-FrostGuard is a full-screen dark map with a risk overlay. It has two modes:
+<h3>Know which 2 km of road will be foggy <em>when you get there</em>, when to leave instead, and hear a warning before you drive into it.</h3>
 
-1. **Plan.** Enter a trip, for example Jaipur → Delhi at 05:30. FrostGuard splits the route into 2 km stretches. It scores each stretch from 0 to 100 using the hourly forecast for the time you will reach it, accident hotspots and recent driver reports, and explains every score. It also compares 10 departure times ("leave at 10:00: high-risk road drops from 92 km to 0 km").
-2. **Drive.** A simulated drive with a tilted, heading-up camera that follows the car. A heads-up display shows the risk where you are, the visibility and the next hazard. A voice alert in English or Hindi (Amazon Polly) plays a few km before each high-risk zone. You can report fog with one tap or by voice, and the road re-scores within seconds.
+<p>
+  <img alt="AWS Lambda" src="https://img.shields.io/badge/AWS_Lambda-arm64-ED7100?style=for-the-badge"/>
+  <img alt="Amazon Bedrock" src="https://img.shields.io/badge/Amazon_Bedrock-AI-01A88D?style=for-the-badge"/>
+  <img alt="Amazon Location Service" src="https://img.shields.io/badge/Amazon_Location-Maps_·_Routes-8C4FFF?style=for-the-badge"/>
+  <img alt="Amazon Polly" src="https://img.shields.io/badge/Amazon_Polly-EN_·_HI-01A88D?style=for-the-badge"/>
+</p>
+<p>
+  <img alt="React" src="https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB"/>
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white"/>
+  <img alt="MapLibre GL" src="https://img.shields.io/badge/MapLibre_GL-396CB2?style=flat-square&logo=maplibre&logoColor=white"/>
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white"/>
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white"/>
+  <img alt="Python" src="https://img.shields.io/badge/Python_3.12-3776AB?style=flat-square&logo=python&logoColor=white"/>
+  <img alt="AWS SAM" src="https://img.shields.io/badge/AWS_SAM-IaC-232F3E?style=flat-square"/>
+</p>
 
-Built for [WeMakeDevs Winter Hacks](https://www.wemakedevs.org/aws/winter) on AWS.
+<a href="#-quick-start">Quick start</a> ·
+<a href="#%EF%B8%8F-architecture">Architecture</a> ·
+<a href="#-risk-model">Risk model</a> ·
+<a href="#%EF%B8%8F-deploy-to-aws">Deploy</a> ·
+<a href="#-api">API</a>
 
-## Architecture
+<sub>Built for <a href="https://www.wemakedevs.org/aws/winter">WeMakeDevs Winter Hacks</a> on AWS</sub>
+
+</div>
+
+---
+
+## 🌫️ The problem
+
+Every December and January, dense radiation fog covers North Indian highways such as NH48 (Jaipur → Delhi), the Yamuna Expressway and the routes across Punjab and Uttar Pradesh. Visibility can drop below 50 m with little warning, and it causes multi-vehicle pile-ups every season.
+
+Weather apps tell you the conditions in a city **right now**. A driver needs something else: which stretch of *their* route will be foggy at the moment *they* reach it, and whether leaving at a different time would avoid it.
+
+FrostGuard is for long-distance drivers, truck and bus operators, and families on early-morning intercity trips during fog season.
+
+## ✨ What it does
+
+FrostGuard is a full-screen dark map with a risk overlay and two modes.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🗺️ Plan
+
+- Enter a trip, for example **Jaipur → Delhi at 05:30**.
+- The route is split into **2 km stretches**, each scored **0–100** using the hourly forecast **for the time you reach it**, accident hotspots and recent driver reports.
+- Every score comes with a **plain-language reason**.
+- **10 departure times** are compared:<br/>*"leave at 10:00: high-risk road drops from 92 km to 0 km"*.
+- Optional **email briefings** through Amazon SNS.
+
+</td>
+<td width="50%" valign="top">
+
+### 🚗 Drive
+
+- A tilted, **heading-up camera** follows a simulated car.
+- A **HUD** shows the risk where you are, the visibility and the next hazard.
+- A **voice alert in English or Hindi** (Amazon Polly) plays a few km before each high-risk zone.
+- **Report fog** with one tap or by voice, in English, Hinglish or Hindi. The road re-scores within seconds.
+
+</td>
+</tr>
+</table>
+
+### 🛡️ Safety by design
+
+| Principle | How |
+|---|---|
+| **No LLM on the live alert path** | Bedrock runs when a report is submitted and once per route analysis. Drive alerts come from engine output with fixed English and Hindi templates (`frontend/src/lib/alerts.ts`). |
+| **AI never sets a risk score** | Bedrock only classifies report text and rephrases facts produced by the risk engine. Every call has a keyword or template fallback. |
+| **No server round trip for alert timing** | Position and alert lookahead run in the browser, measured **along the route**, so hazards behind you or on other roads never trigger an alert. |
+| **One alert per hazard** | Consecutive High or Critical stretches are merged into one zone. |
+
+## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
@@ -100,83 +170,80 @@ flowchart LR
     style external fill:#F4F6F9,stroke:#5A6B86,stroke-dasharray:4 3,color:#232F3E
 ```
 
+### ☁️ AWS services
+
 | Layer | AWS service | Role |
 |---|---|---|
-| Hosting | AWS Amplify Hosting | Builds and serves the React app from Git (`amplify.yml`) |
-| Maps | Amazon Location Service (Maps) | Dark map style and tiles through a referer-restricted API key |
-| API | Amazon API Gateway (HTTP API) | `/api/*` routes, CORS, throttling (20 req/s, burst 50) |
-| Compute | AWS Lambda (Python 3.12, arm64) | `ApiFunction` for requests, `RefreshFunction` for scheduled re-scoring |
-| Routing | Amazon Location Service (Routes, Places) | Driving geometry and place search |
-| Storage | Amazon DynamoDB | Single table: reports expired by TTL, compressed corridor cache |
-| AI | Amazon Bedrock | Classifies free-text reports and writes trip warnings, with keyword and template fallbacks |
-| Voice | Amazon Polly | Neural voice Kajal for English and Hindi alerts |
-| Notifications | Amazon SNS | Email subscriptions and corridor briefings |
-| Scheduling | Amazon EventBridge Scheduler | Runs `RefreshFunction` every 30 minutes |
-| Deployment | AWS SAM | Every resource and IAM policy in `backend/template.yaml` |
+| Hosting | **AWS Amplify Hosting** | Builds and serves the React app from Git (`amplify.yml`) |
+| Maps | **Amazon Location Service** (Maps) | Dark map style and tiles through a referer-restricted API key |
+| API | **Amazon API Gateway** (HTTP API) | `/api/*` routes, CORS, throttling (20 req/s, burst 50) |
+| Compute | **AWS Lambda** (Python 3.12, arm64) | `ApiFunction` for requests, `RefreshFunction` for scheduled re-scoring |
+| Routing | **Amazon Location Service** (Routes, Places) | Driving geometry and place search |
+| Storage | **Amazon DynamoDB** | Single table: reports expired by TTL, compressed corridor cache |
+| AI | **Amazon Bedrock** | Classifies free-text reports and writes trip warnings, with keyword and template fallbacks |
+| Voice | **Amazon Polly** | Neural voice Kajal for English and Hindi alerts |
+| Notifications | **Amazon SNS** | Email subscriptions and corridor briefings |
+| Scheduling | **Amazon EventBridge Scheduler** | Runs `RefreshFunction` every 30 minutes |
+| Deployment | **AWS SAM** | Every resource and IAM policy in `backend/template.yaml` |
 
-The design keeps two things off the live alert path:
+## 📐 Risk model
 
-- **No LLM call.** Bedrock runs when a report is submitted and once per route analysis. Alerts during the drive are built from engine output with fixed English and Hindi templates (`frontend/src/lib/alerts.ts`).
-- **No server round trip for alert timing.** The car's position and the alert lookahead run in the browser. The lookahead is measured along the route, so hazards behind the car or on other roads never trigger an alert.
+```text
+R = 0.45 · Fog&Visibility  +  0.20 · AccidentHistory  +  0.20 · RoadReports&Rain  +  0.15 · TimeOfDay
+```
 
-| Path | What it is |
+| Level | Score |
 |---|---|
-| `backend/template.yaml` | AWS SAM template defining every AWS resource, including the Location Maps API key |
-| `backend/src/app.py` | API Lambda handler and router |
-| `backend/src/refresh.py` | Scheduled corridor refresh and SNS briefing |
-| `backend/src/frostguard/scoring.py` | Rules-based risk engine (weights, fog index, safety floors) |
-| `backend/src/frostguard/analysis.py` | 2 km segments, interpolated weather, hazard zones, departure options |
-| `backend/src/frostguard/reports.py` | Community reports: validation, confidence, TTL |
-| `backend/src/frostguard/ai.py` | Bedrock calls with keyword fallbacks (English, Hinglish, Devanagari) |
-| `backend/local_server.py` | Runs the same handler locally without AWS |
-| `frontend/src/components/MapView.tsx` | MapLibre map: risk lines, fog heatmap, hotspots, report pins, follow camera |
-| `frontend/src/hooks/useDriveSimulation.ts` | Simulated drive and lookahead alerts |
+| 🟢 Low | 0–25 |
+| 🟡 Moderate | 26–50 |
+| 🟠 High | 51–75 |
+| 🔴 Critical | 76–100 |
 
-## Risk model
-
-```
-R = 0.45·Fog&Visibility + 0.20·AccidentHistory + 0.20·RoadReports&Rain + 0.15·TimeOfDay
-```
-
-- **Granularity:** the route is scored in 2 km stretches. Weather is sampled about every 15 km and interpolated along the route, because Open-Meteo's model grid is a few km, so sampling more densely adds no information. Hotspots and reports are matched per 2 km stretch, so a local pocket is not averaged away.
+- **Granularity.** The route is scored in 2 km stretches. Weather is sampled about every 15 km and interpolated along the route, because Open-Meteo's model grid is a few km wide and denser sampling adds no information. Hotspots and reports are matched per 2 km stretch, so a local pocket is not averaged away.
 - **Fog & visibility** is the higher of two values: a risk derived from forecast visibility, and a radiation-fog score built from the temperature–dew point gap, humidity, wind, low cloud and WMO fog codes.
-- **Safety floors:** forecast visibility of 200 m or less is always Critical (score ≥ 76). Visibility of 500 m or less, or a validated high-severity report of fog, an accident or an obstruction, is always at least High (score ≥ 51).
-- **Hazard zones:** consecutive High or Critical stretches are merged into one zone, with at most one short gap. You get one alert per zone, not one per stretch.
-- **Temperature alone is never used to infer frost, ice or a slippery road.** Slippery-road warnings come only from driver reports.
-- **Report confidence:** 0.4 base, plus 0.2 per independent nearby report (up to +0.4), plus 0.2 if the forecast agrees. A report is validated at 0.6 or above. Reports expire through DynamoDB TTL after 2 to 4 hours (poor-lighting reports last 7 days).
-- The weights are starting values for calibration. They are not a validated accident-prediction model.
+- **Safety floors.** Forecast visibility of 200 m or less is always Critical (score ≥ 76). Visibility of 500 m or less, or a validated high-severity report of fog, an accident or an obstruction, is always at least High (score ≥ 51).
+- **Hazard zones.** Consecutive High or Critical stretches are merged into one zone, with at most one short gap.
+- **No guessing ice.** Temperature alone is never used to infer frost, ice or a slippery road. Slippery-road warnings come only from driver reports.
+- **Report confidence.** 0.4 base, plus 0.2 per independent nearby report (up to +0.4), plus 0.2 if the forecast agrees. A report is validated at 0.6 or above. Reports expire through DynamoDB TTL after 2 to 4 hours (poor-lighting reports last 7 days).
 
-## Data honesty
+> [!NOTE]
+> The weights are starting values for calibration. They are not a validated accident-prediction model.
+
+## 🔍 Data honesty
 
 | Data | Status |
 |---|---|
 | Weather | Open-Meteo **model forecasts**, not road-side observations |
 | Accident hotspots | **Illustrative placeholders** in `hotspots.py`, to be replaced with MoRTH black-spot data |
 | Driver reports | User-submitted; validated only when corroborated |
-| "Demo scenario" toggle and "Simulate fog ahead" button | Add **simulated** fog for recording the video. Everything they affect is labelled SIMULATED in the map HUD, the alert, the stretch details and the API response |
+| "Demo scenario" toggle and "Simulate fog ahead" button | Add **simulated** fog for recording the demo. Everything they affect is labelled SIMULATED in the map HUD, the alert, the stretch details and the API response |
 | The drive | A **simulated** vehicle moving along the route; no real GPS tracking |
 
-## Run locally (no AWS account needed)
+## 🚀 Quick start
+
+Runs locally with **no AWS account**.
 
 ```bash
-# terminal 1 - API on http://127.0.0.1:8000 (Python 3.11+, standard library only)
+# terminal 1: API on http://127.0.0.1:8000 (Python 3.11+, standard library only)
 cd backend
 python local_server.py
 
-# terminal 2 - web app on http://localhost:5173
+# terminal 2: web app on http://localhost:5173
 cd frontend
 npm install
 npm run dev
 ```
 
-Locally, the app uses:
-- OSRM for routing
-- a free CARTO dark map style
-- a JSON file in place of DynamoDB
-- a keyword classifier in place of Bedrock
-- the browser's speech API in place of Polly
+| In AWS | Local stand-in |
+|---|---|
+| Amazon Location Routes | OSRM |
+| Amazon Location Maps | Free CARTO dark style |
+| Amazon DynamoDB | JSON file (`.localdata.json`) |
+| Amazon Bedrock | Keyword classifier and template warnings |
+| Amazon Polly | Browser speech API |
 
-Checks:
+<details>
+<summary><b>🧪 Checks</b></summary>
 
 ```bash
 cd backend
@@ -191,9 +258,13 @@ python scripts/http_check.py                       # all endpoints through the V
 python ../frontend/scripts/ui_check.py screenshots
 ```
 
-## Deploy to AWS (ap-south-1)
+</details>
 
-Prerequisites: AWS CLI v2, AWS SAM CLI and Python 3.13, with credentials configured via `aws configure`.
+## ☁️ Deploy to AWS
+
+Region: **ap-south-1 (Mumbai)**. Prerequisites: AWS CLI v2, AWS SAM CLI and Python 3.12, with credentials configured through `aws configure`.
+
+**1. Backend**
 
 ```bash
 cd backend
@@ -202,15 +273,21 @@ sam deploy --guided          # stack name frostguard, region ap-south-1
 aws location describe-key --key-name frostguard-maps --query Key --output text   # map key for the frontend
 ```
 
-Parameters:
+<details>
+<summary><b>Stack parameters</b></summary>
 
-- `BedrockModelId`: a Bedrock model or inference profile enabled in your account. If empty, the keyword classifier and template warnings are used.
-- `AllowedOrigin`: your Amplify URL.
-- `MapKeyReferer`: your Amplify URL followed by `/*`.
-- `RoutingProvider`: `amazon-location` (default) or `osrm`.
-- `PollyEnabled`
+| Parameter | Description |
+|---|---|
+| `BedrockModelId` | A Bedrock model or inference profile enabled in your account. If empty, the keyword classifier and template warnings are used. |
+| `AllowedOrigin` | Your Amplify URL (CORS). |
+| `MapKeyReferer` | Your Amplify URL followed by `/*`. |
+| `RoutingProvider` | `amazon-location` (default) or `osrm`. |
+| `PollyEnabled` | `true` (default) or `false`. |
+| `RefreshSchedule` | EventBridge schedule, default `rate(30 minutes)`. |
 
-Frontend, using Amplify Hosting:
+</details>
+
+**2. Frontend (AWS Amplify Hosting)**
 
 1. Create a new app from your Git repository. Turn on the monorepo setting with app root `frontend`. The build uses `amplify.yml`.
 2. Set these environment variables:
@@ -219,16 +296,36 @@ Frontend, using Amplify Hosting:
    - `VITE_AWS_REGION`: `ap-south-1`.
 3. Deploy. Then run `sam deploy` again with `AllowedOrigin` and `MapKeyReferer` set to the Amplify URL.
 
-## API
+## 🔌 API
 
 | Method | Path | Body / query |
 |---|---|---|
-| GET | `/api/health` | |
-| GET | `/api/places?q=` | |
-| GET | `/api/hotspots` | |
-| GET | `/api/corridor?id=nh48-jaipur-delhi` | |
-| POST | `/api/route-risk` | `{origin, destination, waypoints?, departure?, scenario?, inject_fog?: {from_km, to_km}}` |
-| GET / POST | `/api/reports` | `{location, category?, severity?, description?}` |
-| POST | `/api/speak` | `{text, language: "en-IN" \| "hi-IN"}` |
-| POST | `/api/subscribe` | `{email}` |
-# aws-hack
+| `GET` | `/api/health` | |
+| `GET` | `/api/places?q=` | |
+| `GET` | `/api/hotspots` | |
+| `GET` | `/api/corridor?id=nh48-jaipur-delhi` | |
+| `POST` | `/api/route-risk` | `{origin, destination, waypoints?, departure?, scenario?, inject_fog?: {from_km, to_km}}` |
+| `GET` / `POST` | `/api/reports` | `{location, category?, severity?, description?}` |
+| `POST` | `/api/speak` | `{text, language: "en-IN" \| "hi-IN"}` |
+| `POST` | `/api/subscribe` | `{email}` |
+
+## 📁 Project structure
+
+| Path | What it is |
+|---|---|
+| `backend/template.yaml` | AWS SAM template defining every AWS resource, including the Location Maps API key |
+| `backend/src/app.py` | API Lambda handler and router |
+| `backend/src/refresh.py` | Scheduled corridor refresh and SNS briefing |
+| `backend/src/frostguard/scoring.py` | Rules-based risk engine (weights, fog index, safety floors) |
+| `backend/src/frostguard/analysis.py` | 2 km segments, interpolated weather, hazard zones, departure options |
+| `backend/src/frostguard/reports.py` | Community reports: validation, confidence, TTL |
+| `backend/src/frostguard/ai.py` | Bedrock calls with keyword fallbacks (English, Hinglish, Devanagari) |
+| `backend/local_server.py` | Runs the same handler locally without AWS |
+| `frontend/src/components/MapView.tsx` | MapLibre map: risk lines, fog heatmap, hotspots, report pins, follow camera |
+| `frontend/src/hooks/useDriveSimulation.ts` | Simulated drive and lookahead alerts |
+
+---
+
+<div align="center">
+<sub>❄️ FrostGuard · Drive slow, use low beams, keep your distance.</sub>
+</div>
