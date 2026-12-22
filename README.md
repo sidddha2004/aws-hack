@@ -11,19 +11,108 @@ Built for [WeMakeDevs Winter Hacks](https://www.wemakedevs.org/aws/winter) on AW
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    driver(["👤 Driver<br/>browser / phone"])
+    subscriber(["📧 Email subscriber"])
+
+    subgraph client["Frontend · React + Vite + MapLibre GL"]
+        ui["Plan & Drive UI<br/>risk map · HUD · reports"]
+        sim["Drive simulation<br/>along-route alert lookahead"]
+    end
+
+    subgraph aws["AWS Cloud · ap-south-1 (Mumbai)"]
+        amplify["AWS Amplify Hosting<br/>CI/CD · static hosting"]
+        apigw["Amazon API Gateway<br/>HTTP API · CORS · throttling"]
+        sched["Amazon EventBridge Scheduler<br/>every 30 min"]
+
+        subgraph compute["AWS Lambda · Python 3.12 · arm64"]
+            api["ApiFunction<br/>route risk · reports · voice · subscribe"]
+            refresh["RefreshFunction<br/>corridor re-score · briefing"]
+        end
+
+        subgraph location["Amazon Location Service"]
+            maps["Maps<br/>dark style + tiles"]
+            routes["Routes<br/>CalculateRoutes"]
+            places["Places<br/>Geocode"]
+        end
+
+        subgraph data["Data, AI & messaging"]
+            ddb[("Amazon DynamoDB<br/>reports with TTL · corridor cache")]
+            bedrock["Amazon Bedrock<br/>report classification · warnings"]
+            polly["Amazon Polly<br/>Kajal · en-IN / hi-IN"]
+            sns["Amazon SNS<br/>email briefings"]
+        end
+    end
+
+    subgraph external["External"]
+        meteo["Open-Meteo<br/>hourly forecast"]
+    end
+    sam["AWS SAM<br/>infrastructure as code"]
+
+    driver --> ui
+    ui <--> sim
+    amplify -. "hosts" .-> client
+    ui -->|"map style + tiles (API key)"| maps
+    ui -->|"HTTPS /api/*"| apigw
+    apigw --> api
+
+    api --> routes
+    api --> places
+    api -->|"~19 points per route"| meteo
+    api <--> ddb
+    api --> bedrock
+    api --> polly
+    api -->|"subscribe"| sns
+
+    sched -->|"invoke"| refresh
+    refresh --> routes
+    refresh --> meteo
+    refresh <--> ddb
+    refresh -->|"publish"| sns
+    sns --> subscriber
+
+    sam -. "sam deploy" .-> aws
+
+    classDef actor fill:#232F3E,stroke:#232F3E,color:#fff
+    classDef frontend fill:#DD344C,stroke:#A3253A,color:#fff
+    classDef network fill:#8C4FFF,stroke:#6A35D6,color:#fff
+    classDef compute fill:#ED7100,stroke:#B85700,color:#fff
+    classDef database fill:#C925D1,stroke:#9A1CA0,color:#fff
+    classDef ai fill:#01A88D,stroke:#017A66,color:#fff
+    classDef integration fill:#E7157B,stroke:#B0105E,color:#fff
+    classDef external fill:#5A6B86,stroke:#3E4A5E,color:#fff
+
+    class driver,subscriber actor
+    class ui,sim,amplify frontend
+    class apigw,maps,routes,places network
+    class api,refresh compute
+    class ddb database
+    class bedrock,polly ai
+    class sched,sns integration
+    class meteo,sam external
+
+    style aws fill:#FFF8EE,stroke:#FF9900,stroke-width:2px,color:#232F3E
+    style client fill:#F4F6F9,stroke:#5A6B86,stroke-dasharray:4 3,color:#232F3E
+    style compute fill:#FFF1E0,stroke:#ED7100,color:#232F3E
+    style location fill:#F3EDFF,stroke:#8C4FFF,color:#232F3E
+    style data fill:#F2FBF9,stroke:#01A88D,color:#232F3E
+    style external fill:#F4F6F9,stroke:#5A6B86,stroke-dasharray:4 3,color:#232F3E
 ```
-Browser (React + MapLibre GL)  ──►  AWS Amplify Hosting
-   │  map style + tiles ──────────►  Amazon Location Service Maps (API key, dark style)
-   │  HTTPS /api/*
-   ▼
-Amazon API Gateway (HTTP API) ──► AWS Lambda  ApiFunction ──┬─► Amazon Location Service Routes / Places
-                                                             ├─► Open-Meteo (hourly forecast, ~19 points per route, one call)
-                                                             ├─► Amazon DynamoDB (reports with TTL, compressed corridor cache)
-                                                             ├─► Amazon Bedrock (classify free-text reports; trip warning text)
-                                                             ├─► Amazon Polly (Kajal, en-IN / hi-IN voice alerts)
-                                                             └─► Amazon SNS (email subscriptions)
-Amazon EventBridge Scheduler (30 min) ──► AWS Lambda  RefreshFunction ──► DynamoDB + SNS briefing
-```
+
+| Layer | AWS service | Role |
+|---|---|---|
+| Hosting | AWS Amplify Hosting | Builds and serves the React app from Git (`amplify.yml`) |
+| Maps | Amazon Location Service (Maps) | Dark map style and tiles through a referer-restricted API key |
+| API | Amazon API Gateway (HTTP API) | `/api/*` routes, CORS, throttling (20 req/s, burst 50) |
+| Compute | AWS Lambda (Python 3.12, arm64) | `ApiFunction` for requests, `RefreshFunction` for scheduled re-scoring |
+| Routing | Amazon Location Service (Routes, Places) | Driving geometry and place search |
+| Storage | Amazon DynamoDB | Single table: reports expired by TTL, compressed corridor cache |
+| AI | Amazon Bedrock | Classifies free-text reports and writes trip warnings, with keyword and template fallbacks |
+| Voice | Amazon Polly | Neural voice Kajal for English and Hindi alerts |
+| Notifications | Amazon SNS | Email subscriptions and corridor briefings |
+| Scheduling | Amazon EventBridge Scheduler | Runs `RefreshFunction` every 30 minutes |
+| Deployment | AWS SAM | Every resource and IAM policy in `backend/template.yaml` |
 
 The design keeps two things off the live alert path:
 
